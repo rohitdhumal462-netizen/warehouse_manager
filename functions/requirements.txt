@@ -1,0 +1,5 @@
+firebase-functions
+firebase-admin
+flask
+functions-framework
+PyJWT==2.8.0
