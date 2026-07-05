@@ -1,6 +1,5 @@
-# Python bytecode
 __pycache__/
-
-# Python virtual environment
+*.pyc
 venv/
-*.local
+.env*
+!.env.example

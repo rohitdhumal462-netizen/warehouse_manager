@@ -1,13 +1,19 @@
+# Python / Flask Backend
 __pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.pytest_cache/
-.mypy_cache/
-.venv/
+*.pyc
 venv/
-env/
-.env
-.env.*
+.env*
+!.env.example
+
+# VS Code & Logs
+*.code-workspace
+.DS_Store
 *.log
-.firebase/
+
+# Firebase logs & secrets
+firebase-debug.log
+firebase-debug.*.log
+serviceAccountKey.json
+*firebase-adminsdk*.json
+*credentials*.json
+*service-account*.json

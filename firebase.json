@@ -7,8 +7,12 @@
         "venv",
         ".git",
         "firebase-debug.log",
-        "firestore-debug.log"
+        "firebase-debug.*.log"
       ]
     }
-  ]
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
 }
