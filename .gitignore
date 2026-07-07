@@ -17,3 +17,5 @@ serviceAccountKey.json
 *firebase-adminsdk*.json
 *credentials*.json
 *service-account*.json
+firebase-applet-config.json
+

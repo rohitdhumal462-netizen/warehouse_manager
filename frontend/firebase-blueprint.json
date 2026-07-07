@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "UserOrder": {
+      "title": "UserOrder",
+      "description": "An order created and tracked by an individual user customer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the order" },
+        "orderId": { "type": "string", "description": "The unique human-friendly order identifier ID" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of creation" },
+        "customerDetails": { "type": "object" },
+        "financials": { "type": "object" },
+        "fulfillment": { "type": "object" },
+        "items": { "type": "array" },
+        "shippingAddress": { "type": "object" }
+      },
+      "required": ["id", "orderId", "createdAt"]
+    },
+    "LogisticsOrder": {
+      "title": "LogisticsOrder",
+      "description": "An order log tracked in the master Logistics Dispatch portal",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the order" },
+        "orderId": { "type": "string", "description": "Human-friendly order code" },
+        "productName": { "type": "string", "description": "Items description summary" },
+        "customerName": { "type": "string", "description": "Name of buyer" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "quantity": { "type": "number", "description": "Total quantity of items" },
+        "status": { "type": "string", "description": "Fulfilment tracking status" },
+        "createdAt": { "type": "string" },
+        "createdAtTimestamp": { "type": "number" }
+      },
+      "required": ["id", "orderId", "status", "createdAtTimestamp"]
+    },
+    "RegisteredUser": {
+      "title": "RegisteredUser",
+      "description": "Registered user credentials and identity attributes stored locally",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Uniquely generated user ID" },
+        "email": { "type": "string", "description": "Identity email" },
+        "password": { "type": "string", "description": "Security password" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "cart": { "type": "array" }
+      },
+      "required": ["id", "email", "password", "fullName"]
+    },
+    "HealthCheck": {
+      "title": "HealthCheck",
+      "description": "API status self checks",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["status", "timestamp"]
+    },
+    "StoreProduct": {
+      "title": "StoreProduct",
+      "description": "Storefront catalog item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sku": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "categories": { "type": "array" },
+        "price": { "type": "number" },
+        "stockQuantity": { "type": "number" },
+        "image": { "type": "string" }
+      },
+      "required": ["id", "name", "price"]
+    },
+    "DeletedProduct": {
+      "title": "DeletedProduct",
+      "description": "Identifier of a hidden or deleted product document",
+      "type": "object",
+      "properties": {
+        "deletedAt": { "type": "number" }
+      }
+    },
+    "UserAddress": {
+      "title": "UserAddress",
+      "description": "User Address Book entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "label": { "type": "string" },
+        "street": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "zipCode": { "type": "string" },
+        "country": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "userEmail", "street", "city"]
+    },
+    "ProductShelf": {
+      "title": "ProductShelf",
+      "description": "Physical shelf location code mapping for warehouse products",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "shelfLocation": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["productId", "shelfLocation"]
+    },
+    "PickingWave": {
+      "title": "PickingWave",
+      "description": "A grouped picking batch of logistics orders sorted by physical slot location sequences",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "ordersCount": { "type": "number" },
+        "ordersList": { "type": "array" },
+        "items": { "type": "array" },
+        "pickerNotes": { "type": "string" }
+      },
+      "required": ["id", "status"]
+    }
+  },
+  "firestore": {
+    "user_orders": {
+      "schema": "UserOrder",
+      "description": "User specific custom generated orders"
+    },
+    "logistics_orders": {
+      "schema": "LogisticsOrder",
+      "description": "Legacy and modern logistics dispatch pipeline order list"
+    },
+    "registered_users": {
+      "schema": "RegisteredUser",
+      "description": "Credentials database sandbox for customers login fallback"
+    },
+    "health_checks": {
+      "schema": "HealthCheck",
+      "description": "App connectivity self test timestamps"
+    },
+    "store_products": {
+      "schema": "StoreProduct",
+      "description": "Custom storefront catalog items created by admin"
+    },
+    "deleted_products": {
+      "schema": "DeletedProduct",
+      "description": "Custom storefront catalog items deleted/hidden by admin"
+    },
+    "user_addresses": {
+      "schema": "UserAddress",
+      "description": "User addresses stored for checkout acceleration"
+    },
+    "product_shelves": {
+      "schema": "ProductShelf",
+      "description": "Physical shelf coordinates assigned to different product IDs"
+    },
+    "picking_waves": {
+      "schema": "PickingWave",
+      "description": "Grouped warehouse picking waves sequenced by physical coordinates"
+    }
+  }
+}

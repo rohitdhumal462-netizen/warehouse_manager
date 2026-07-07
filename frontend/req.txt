@@ -1,0 +1,1073 @@
+OrderManager - Complete Ecosystem API Requirements Document (200 Endpoints)
+========================================================================
+
+Authoritative Technical API Catalog for the Backend Service Implementation.
+This document details every route, method, parameters, role, and logical outcome 
+required to construct the full-stack database and service endpoints.
+
+All JSON API response payloads must adhere to the standard schema:
+{
+  "success": true | false,
+  "data": <Payload Object | Array | null>,
+  "message": "<User-friendly status or error context message>"
+}
+
+
+========================================================================
+MODULE A: AUTHENTICATION, SECURITY & ACCOUNTS (20 Endpoints)
+========================================================================
+
+[A01] POST /api/auth/register
+- Body: { email, password, fullName, phone }
+- Role: Anonymous
+- Description: Creates a new customer account in the system database. Resolves after validation checks.
+
+[A02] POST /api/auth/login
+- Body: { email, password }
+- Role: Anonymous
+- Description: Validates user credentials. Generates and returns a signed JWT access token and a refresh token.
+
+[A03] POST /api/auth/logout
+- Body: None (Requires authorization header)
+- Role: Active Session
+- Description: Invalidates the caller's active JWT session on the server. Clears session indices.
+
+[A04] POST /api/auth/refresh-token
+- Body: { refreshToken }
+- Role: Active Session
+- Description: Performs verification of a secure refresh token. Issues a fresh, short-lived API access token.
+
+[A05] POST /api/auth/forgot-password
+- Body: { email }
+- Role: Anonymous
+- Description: Generates a cryptographic reset token and dispatches a forgot-password email containing the web-link.
+
+[A06] POST /api/auth/reset-password
+- Body: { token, newPassword }
+- Role: Anonymous
+- Description: Consumes the verification token and updates the customer's account hash with the new password.
+
+[A07] GET /api/auth/session
+- Params: None (Authorization header)
+- Role: Active Session
+- Description: Retrieves basic status and token validation metadata for the active authenticated user.
+
+[A08] GET /api/users/profile
+- Params: None
+- Role: Active User
+- Description: Returns complete user metadata (e.g. email, phone, fullname) excluding secret key strings.
+
+[A09] PUT /api/users/profile
+- Body: { fullName, phone, telegramId }
+- Role: Active User
+- Description: Partially updates user registration details and saves variables to the database.
+
+[A10] DELETE /api/users/profile
+- Params: None
+- Role: Active User (Owner)
+- Description: Dispatches a GDPR erasure queue trigger to permanently erase the caller account.
+
+[A11] GET /api/admin/users
+- Query: ?role=<string>&status=<string>&limit=20&offset=0
+- Role: Administrator
+- Description: Returns a list of all client and staff accounts stored on the servers.
+
+[A12] GET /api/admin/users/:userId
+- Params: userId (Path)
+- Role: Admin, Support Staff (CSR)
+- Description: Looks up a user record in detail, referencing support tickets and system logs.
+
+[A13] PUT /api/admin/users/:userId
+- Body: { role, status }
+- Role: Administrator
+- Description: Overwrites security roles (e.g. 'logistics', 'admin') or locks accounts to limit access permissions.
+
+[A14] DELETE /api/admin/users/:userId
+- Params: userId (Path)
+- Role: Administrator
+- Description: Drastically deletes a profile record. Revokes active tokens and closes sessions down.
+
+[A15] POST /api/auth/telegram/link
+- Body: { telegramToken }
+- Role: Active User
+- Description: Links the database user profile with an active external Telegram user identity token.
+
+[A16] POST /api/auth/telegram/unlink
+- Params: None
+- Role: Active User
+- Description: Clears the Telegram system token to decouple external bot notifications.
+
+[A17] POST /api/admin/users/invite
+- Body: { email, role }
+- Role: Administrator
+- Description: Creates a secure pre-authorized administrator registration invitation payload.
+
+[A18] GET /api/users/addresses
+- Params: None
+- Role: Active User
+- Description: Searches and lists all saved delivery addresses for rapid checkout choices.
+
+[A19] POST /api/users/addresses
+- Body: { label, street, city, state, zipCode, country }
+- Role: Active User
+- Description: Conserves a recurring home/office address footprint to save time during purchase cycles.
+
+[A20] DELETE /api/users/addresses/:addrId
+- Params: addrId (Path)
+- Role: Active User (Owner)
+- Description: Discards and purges a saved address entry from the user's account dashboard.
+
+
+========================================================================
+MODULE B: PRODUCT CATALOG & INVENTORY MANAGEMENT (30 Endpoints)
+========================================================================
+
+[B01] GET /api/products
+- Query: ?search=<string>&category=<string>&minPrice=0&maxPrice=1000&limit=12&offset=0
+- Role: Public
+- Description: Scans the entire inventory database and queries item records based on multiple filter tags.
+
+[B02] GET /api/products/:productId
+- Params: productId (Path)
+- Role: Public
+- Description: Retrieves complete static and pricing variables for specific items.
+
+[B03] POST /api/products
+- Body: { sku, name, description, categories, price, stockQuantity }
+- Role: Admin, Catalog Manager
+- Description: Registers an enterprise commodity item under a stock keeping unit (SKU) within the database.
+
+[B04] PUT /api/products/:productId
+- Body: Partial<Product>
+- Role: Admin, Catalog Manager
+- Description: Applies updates to description, pricing, or tag strings of an existing item.
+
+[B05] DELETE /api/products/:productId
+- Params: productId (Path)
+- Role: Admin, Catalog Manager
+- Description: Flags a product ID as 'archived' so it is omitted from active search indices (soft delete).
+
+[B06] POST /api/products/bulk
+- Body: { products: Array<Product> }
+- Role: Admin, Inventory Operations
+- Description: Performs batch creation or updates of database products from administrative CSV spreadsheets.
+
+[B07] PUT /api/products/:productId/stock
+- Body: { adjustment: number }
+- Role: Admin, Warehouse Staff
+- Description: Direct increment/decrement operation of the stock count inside the product's database record.
+
+[B08] GET /api/products/categories
+- Params: None
+- Role: Public
+- Description: Returns a flat array of categories configured dynamically across live catalog records.
+
+[B09] POST /api/products/categories
+- Body: { name, label, description }
+- Role: Admin, Catalog Manager
+- Description: Saves a new category path tag configuration structure into the database indices.
+
+[B10] DELETE /api/products/categories/:catId
+- Params: catId (Path)
+- Role: Admin, Catalog Manager
+- Description: Erases a category entry. Affects default classification mapping of child models.
+
+[B11] GET /api/products/low-stock
+- Query: ?threshold=10
+- Role: Admin, Warehouse Staff
+- Description: Scans index tables and returns all live items with stock levels below target inventory limits.
+
+[B12] GET /api/products/:productId/sku
+- Params: productId (Path)
+- Role: Warehousing, CSR
+- Description: Validates system barcodes and structural SKU associations for targeted parcels.
+
+[B13] POST /api/products/:productId/images
+- Body: { imageUrl }
+- Role: Admin, Catalog Manager
+- Description: Append a static web address string representing a product display image.
+
+[B14] DELETE /api/products/:productId/images
+- Body: { imageUrl }
+- Role: Admin, Catalog Manager
+- Description: Splices an image URL out of the target product's display array.
+
+[B15] GET /api/products/featured
+- Params: None
+- Role: Public
+- Description: Returns a handpicked array of top-selling products featured on landing screens.
+
+[B16] POST /api/products/featured
+- Body: { productIds: string[] }
+- Role: Admin, Catalog Manager
+- Description: Re-orders the highlighted carousel list by locking specific product IDs.
+
+[B17] GET /api/products/:productId/reviews
+- Query: ?limit=10&offset=0
+- Role: Public
+- Description: Loads ratings, star counts, and human feedback sentences left on an item listing card.
+
+[B18] POST /api/products/:productId/reviews
+- Body: { starScore, reviewerComment }
+- Role: Active Customer (Verified)
+- Description: Validates that the user completed an order for the product before publishing their review.
+
+[B19] DELETE /api/products/reviews/:revId
+- Params: revId (Path)
+- Role: Customer Experience (Moderator)
+- Description: Destroys inappropriate comments or duplicate rating blocks to clear space.
+
+[B20] GET /api/products/discounted
+- Params: None
+- Role: Public
+- Description: Filters and lists all active products showing lower updated price rates than original base tags.
+
+[B21] POST /api/products/discounts
+- Body: { targetProductId, discountPercentage, expirationDate }
+- Role: Admin, Catalog Manager
+- Description: Sets temporary promotional prices across specific product inventory nodes.
+
+[B22] DELETE /api/products/discounts/:productId
+- Params: productId (Path)
+- Role: Admin, Catalog Manager
+- Description: Clears promotional attributes and reverts product listings to default retail pricing thresholds.
+
+[B23] GET /api/catalog/search-suggestions
+- Query: ?q=<string>
+- Role: Public
+- Description: Ultra-fast endpoint serving prefix-matching title suggestions for search autofill features.
+
+[B24] POST /api/catalog/indexing
+- Params: None
+- Role: DevOps Support
+- Description: Forces a cold rebuild of databases, reorders index files, and updates searching algorithms.
+
+[B25] GET /api/products/:productId/history
+- Params: productId (Path)
+- Role: Admin, Inventory Operations
+- Description: Pulls operational mutation logs showing previous wholesale edits to standard items.
+
+[B26] GET /api/products/variants
+- Query: ?productId=<string>
+- Role: Public
+- Description: Lists physical parameters (e.g. 64GB vs 128GB, Silver vs Grey) associated with product nodes.
+
+[B27] POST /api/products/variants
+- Body: { productId, sizeProperty, colorProperty, extraPriceFactor }
+- Role: Admin
+- Description: Generates a product variant node with specialized pricing or alternate SKU codes.
+
+[B28] PUT /api/products/variants/:varId
+- Body: Partial<Variant>
+- Role: Admin, Catalog Manager
+- Description: Modifies details of custom variables mapped to standard items.
+
+[B29] DELETE /api/products/variants/:varId
+- Params: varId (Path)
+- Role: Admin, Catalog Manager
+- Description: Removes variant nodes from indices. Ensures defaults fall back to standard item properties.
+
+[B30] GET /api/catalog/tags
+- Params: None
+- Role: Public
+- Description: Emits tag-cloud structures of active items (e.g. 'sale', 'new', 'waterproof').
+
+
+========================================================================
+MODULE C: SHOPPING CART & TRANSIENT SELECTIONS (20 Endpoints)
+========================================================================
+
+[C01] GET /api/cart
+- Params: None (Session required)
+- Role: Client Customer
+- Description: Accesses current customer active shopping draft records from persistent store caches.
+
+[C02] POST /api/cart/items
+- Body: { productId, quantity, variantId }
+- Role: Client Customer
+- Description: Inserts a newly selected line item or increases count volume of existing items in the cart.
+
+[C03] PUT /api/cart/items/:itemId
+- Body: { quantity }
+- Role: Client Customer
+- Description: Overwrites the selected count factor of a single draft item inside the user's cart structure.
+
+[C04] DELETE /api/cart/items/:itemId
+- Params: itemId (Path)
+- Role: Client Customer
+- Description: Splices a specific product line completely out of the active transient state payload.
+
+[C05] DELETE /api/cart
+- Params: None
+- Role: Client Customer
+- Description: Flushes cart arrays, leaving items empty and clearing transient database records.
+
+[C06] POST /api/cart/merge
+- Body: { anonymousGuidId }
+- Role: Client Customer
+- Description: Merges raw anonymous user cache items with the customer's permanent profile draft records on log-in.
+
+[C07] GET /api/cart/guest/:guestId
+- Params: guestId (Path)
+- Role: Anonymous (Public)
+- Description: Loads cookies or localStorage-backed draft arrays stored on servers for guest validation.
+
+[C08] POST /api/cart/guest/:guestId
+- Body: { productId, quantity }
+- Role: Anonymous
+- Description: Writes products directly into session cache nodes to enable purchasing without user accounts.
+
+[C09] PUT /api/cart/guest/:guestId/:itId
+- Body: { quantity }
+- Role: Anonymous
+- Description: Adjusts line-item quantity values within the guest's session cache node.
+
+[C10] DELETE /api/cart/guest/:guestId/:itId
+- Params: guestId, itId (Path)
+- Role: Anonymous
+- Description: Splices individual lines out of a guest's temporary session array.
+
+[C11] GET /api/wishlist
+- Params: None
+- Role: Client Customer
+- Description: Returns index lists of products the logged-in buyer bookmarked for future viewing.
+
+[C12] POST /api/wishlist
+- Body: { productId }
+- Role: Client Customer
+- Description: Flags a product ID and appends it to the user's internal wishlist profiles.
+
+[C13] DELETE /api/wishlist/:wishId
+- Params: wishId (Path)
+- Role: Client Customer
+- Description: Purges a bookmark relation node from active watchlist indices.
+
+[C14] POST /api/wishlist/move-to-cart
+- Body: { productId, quantity }
+- Role: Client Customer
+- Description: Atomic logic removing an item from the customer's wishlist and appending it to their shopping cart.
+
+[C15] GET /api/cart/validate
+- Params: None
+- Role: Client Customer
+- Description: Runs inventory status evaluations against active cart items before initiating checkout.
+
+[C16] POST /api/cart/coupon
+- Body: { promoCodeString }
+- Role: Client Customer
+- Description: Evaluates a promo code string. Applies discount multipliers if the code is valid.
+
+[C17] DELETE /api/cart/coupon
+- Params: None
+- Role: Client Customer
+- Description: Detaches promo configurations, restoring the cart's financial status to default costs.
+
+[C18] GET /api/cart/estimates
+- Query: ?zipCode=<string>
+- Role: Client Customer
+- Description: Returns predicted shipping costs for the package based on zip code lookup.
+
+[C19] GET /api/admin/carts/abandoned
+- Query: ?timeDurationDays=3
+- Role: Marketing Manager, Admin
+- Description: Scans the database for user accounts with uncompleted carts to trigger follow-up retention emails.
+
+[C20] POST /api/admin/carts/nag
+- Body: { targetUserId, templatesPayload }
+- Role: Admin, CSR
+- Description: Manually triggers abandoned cart notifications to prompt customers to finish their purchases.
+
+
+========================================================================
+MODULE D: CHECKOUT & ORDER PROCESSING SERVICE (25 Endpoints)
+========================================================================
+
+[D01] GET /api/orders
+- Query: ?status=<string>&search=<string>&dateRange=<string>&limit=50&offset=0
+- Role: Admin, CSR, Logistics Staff
+- Description: Serves as the primary order management tracking system list, featuring live fulfillment status updates.
+
+[D02] GET /api/orders/my-orders
+- Query: ?limit=10&offset=0
+- Role: Client Customer
+- Description: Returns historical records of all transactions completed by the current logged-in user.
+
+[D03] GET /api/orders/:orderId
+- Params: orderId (Path)
+- Role: Customer (Owner), Support, Admin, Logistics
+- Description: Fetches specific transaction records, shipping addresses, phone numbers, and timeline events in detail.
+
+[D04] POST /api/orders
+- Body: { cartId, shippingAddress, contactPhone, paymentGateway }
+- Role: Client Customer
+- Description: Compiles checkout logic, calculates final taxes and shipping costs, and creates a pending order record.
+
+[D05] PUT /api/orders/:orderId/status
+- Body: { status: 'Pending' | 'Processing' | 'Shipping' | 'Delivered' | 'Cancelled' }
+- Role: Warehousing, Shipping Carrier, Admin
+- Description: Updates the fulfillment status of an order and triggers automated alerts to the customer.
+
+[D06] DELETE /api/orders/:orderId
+- Params: orderId (Path)
+- Role: Customer (Owner) / Admin
+- Description: Cancels active orders if they have not entered processing, and returns allocated items to inventory.
+
+[D07] POST /api/orders/billing-hook
+- Body: Stripe/PayPal callback JSON payload
+- Role: Gateway Webhook (Secure)
+- Description: Direct API web-hook verifying credit card payments before changing status from 'Pending'.
+
+[D08] GET /api/orders/:orderId/receipt
+- Params: orderId (Path)
+- Role: Customer (Owner) / Staff
+- Description: Returns a print-ready, formatted PDF invoice layout summarizing transaction details.
+
+[D09] PUT /api/orders/:orderId/address
+- Body: { street, city, state, zipCode, country, customerPhone }
+- Role: Support Specialist (CSR)
+- Description: Allows address updates before shipping. Checks courier rules before modifying database entries.
+
+[D10] GET /api/orders/pending
+- Params: None
+- Role: Warehouse Logistics
+- Description: Returns a listing of orders awaiting packing slips and parcel labeling.
+
+[D11] POST /api/orders/:orderId/hold
+- Body: { holdReasonDescription }
+- Role: Support Specialist (CSR)
+- Description: Places a temporary block on shipment processing due to address errors or suspicious activity.
+
+[D12] POST /api/orders/:orderId/resume
+- Params: None
+- Role: Support Specialist (CSR)
+- Description: Lifts processing blocks and places the order back into active packaging queues.
+
+[D13] POST /api/orders/refund
+- Body: { orderId, targetRefundAmount, logicReason }
+- Role: Accounting, Store Administrator
+- Description: Initiates financial refunds via gateways and creates corresponding ledger entries in the database.
+
+[D14] GET /api/orders/status-counts
+- Params: None
+- Role: Admin, Staff, Support
+- Description: Returns a summary count of orders by status (e.g. pending: 5, shipping: 12) to populate the admin dashboard.
+
+[D15] GET /api/orders/export
+- Query: ?status=<string>&start=<string>&end=<string>
+- Role: Accounting, Administrator
+- Description: Exports a downloadable CSV file summarizing all orders and financial metrics.
+
+[D16] POST /api/orders/split
+- Body: { orderId, itemsArrayToDivide }
+- Role: Warehouse Supervisor
+- Description: Splits a single multi-item order into separate physical parcels with individual tracking numbers.
+
+[D17] POST /api/orders/notes
+- Body: { orderId, noteContent }
+- Role: Warehouse staff, Support CSR
+- Description: Appends internal notations to an order's log file for staff tracking (invisible to customers).
+
+[D18] GET /api/orders/:orderId/audit
+- Params: orderId (Path)
+- Role: Admin, Operations Auditor
+- Description: Returns the complete change history logs for an order, including timestamps and staff user IDs.
+
+[D19] GET /api/orders/telegram/:telegramUserId
+- Params: telegramUserId (Path)
+- Role: Telegram Interface Service
+- Description: Finds the most recent orders placed by a specific Telegram user ID on the app.
+
+[D20] POST /api/orders/telegram
+- Body: { telegramUserId, productName, quantity, phone, address, customerName }
+- Role: Telegram Interface Service
+- Description: Creates a secure, verified order record submitted through the external Telegram bot interfaces.
+
+[D21] GET /api/checkout/verify-payment/:sessId
+- Params: sessId (Path)
+- Role: Client Customer
+- Description: Verifies payment status and redirects the user to their order confirmation screen.
+
+[D22] GET /api/orders/by-phone
+- Query: ?phone=<number>
+- Role: Support staff, Admin
+- Description: Fast-lookup search using phone numbers to verify caller identities and show their order history.
+
+[D23] GET /api/orders/by-order-id/:ordId
+- Params: ordId (Path)
+- Role: Support CSR, Admin
+- Description: Looks up an exact order ID (e.g. ORD-1780221) and displays metadata without requiring user logins.
+
+[D24] POST /api/orders/reorder
+- Body: { previousOrderId }
+- Role: Client Customer
+- Description: Clones item selections from a previous order and queues them for a new checkout session.
+
+[D25] POST /api/orders/fraud-check
+- Body: { orderId }
+- Role: Security Service (Automated)
+- Description: Analyzes delivery distance, purchase speed, and user flags to estimate order fraud risk scores.
+
+
+========================================================================
+MODULE E: LOGISTICS, SHIPPING & DISPATCH ROUTING (20 Endpoints)
+========================================================================
+
+[E01] GET /api/shipping/shipments
+- Query: ?carrier=<string>&status=<string>&limit=50
+- Role: Logistics Specialist
+- Description: Returns a detailed list of all outbound physical packages currently queued or in transit.
+
+[E02] GET /api/shipping/shipments/:shipId
+- Params: shipId (Path)
+- Role: Logistics CSR
+- Description: Fetches detailed status variables and location logging checkpoints for a single package.
+
+[E03] POST /api/shipping/shipments
+- Body: { orderId, carrierId, parcelWeight, parcelPackageType }
+- Role: Warehouse Logistics
+- Description: Initiates shipping manifests, reserves shipping lanes, and updates fulfillment stat codes.
+
+[E04] PUT /api/shipping/shipments/:shipId
+- Body: { shippingStatus, activeLocationCoordinates, noteText }
+- Role: Logistics Shipping Carrier
+- Description: Appends physical location updates at transit points (e.g. 'Arrived at Sorting Facility').
+
+[E05] POST /api/shipping/labels
+- Body: { orderId, formatLabelType }
+- Role: Warehouse Logistics
+- Description: Generates a printable thermal shipping label PDF with barcodes for package scanning.
+
+[E06] GET /api/shipping/carriers
+- Params: None
+- Role: Admin, Logistics Specialist
+- Description: Returns a list of active shipping carriers (e.g. FedEx, BlueDart, Delhivery, DHL).
+
+[E07] POST /api/shipping/carriers
+- Body: { name, serviceEndpoint, apiToken, carrierSettings }
+- Role: Administrator
+- Description: Configures and registers a new carrier endpoint with tracking algorithms.
+
+[E08] PUT /api/shipping/carriers/:carId
+- Body: Partial<CarrierDetails>
+- Role: Administrator
+- Description: Updates authentication tokens, billing accounts, or configurations for shipping providers.
+
+[E09] DELETE /api/shipping/carriers/:carId
+- Params: carId (Path)
+- Role: Administrator
+- Description: Disconnects the selected courier integration from the active system backend.
+
+[E10] POST /api/shipping/rates
+- Body: { parcelWeightGrams, destinationZipCode, sourceZipCode }
+- Role: System, Warehouse Staff
+- Description: Queries multiple carrier endpoints to compare shipping prices and options.
+
+[E11] GET /api/shipping/zones
+- Params: None
+- Role: Store Owner, Analyst
+- Description: Returns configured geographic zoning sectors and associated base costs.
+
+[E12] POST /api/shipping/zones
+- Body: { zoneLabel, baseCostMultiplier, targetZipCodesArray }
+- Role: Store Administrator
+- Description: Defines shipping zones to apply correct delivery fees based on destination postal codes.
+
+[E13] DELETE /api/shipping/zones/:zoneId
+- Params: zoneId (Path)
+- Role: Administrator
+- Description: Removes shipping zones and invalidates postal code rate mappings within database tables.
+
+[E14] POST /api/shipping/validate-address
+- Body: { streetLine, cityLine, stateProvince, postalCode, countryName }
+- Role: Active User / checkout process
+- Description: Validates shipping addresses against postal indices to ensure packages are deliverable.
+
+[E15] GET /api/shipping/manifest/:shipDate
+- Params: shipDate (Path Date string)
+- Role: Warehouse Staff
+- Description: Exports a daily load manifest listing all packages scheduled for pickup by carriers.
+
+[E16] POST /api/shipping/manifest/close
+- Body: { systemManifestId }
+- Role: Warehouse Specialist
+- Description: Closes a shipping manifest, signs off package counts, and prints a final pickup sheet.
+
+[E17] GET /api/shipping/:orderId/tracking
+- Params: orderId (Path)
+- Role: Public Endpoint
+- Description: Displays order tracking history to customers without requiring an account login.
+
+[E18] POST /api/shipping/webhook/carrier
+- Body: Carrier Event Tracking Payload
+- Role: Secured Cloud Webhook
+- Description: Recovers tracking updates from third-party APIs (e.g. FedEx webhook) to update local package statuses.
+
+[E19] GET /api/shipping/discrepancies
+- Params: None
+- Role: Logistics Coordinator
+- Description: Lists shipments delayed over 48 hours or stuck in staging locations beyond delivery windows.
+
+[E20] POST /api/shipping/discrepancies/resolve
+- Body: { alertId, resolutionActionText }
+- Role: Logistics Coordinator
+- Description: Flags shipping discrepancies as resolved (e.g. marked as lost-transit, force-refund).
+
+
+========================================================================
+MODULE F: TELEGRAM BOT INTEGRATION & DISPATCH ENGINE (15 Endpoints)
+========================================================================
+
+[F01] GET /api/telegram/config
+- Params: None
+- Role: Administrative Staff
+- Description: Retrieves information about active Telegram bots, bot names, and connection statuses.
+
+[F02] PUT /api/telegram/config
+- Body: { botTokenKey, telegramBotAccountUsername, commandStatus }
+- Role: Store Administrator
+- Description: Saves updated Telegram API credentials and tests the server connection to the bot.
+
+[F03] POST /api/telegram/webhook
+- Body: Telegram Chat Update Payload
+- Role: Telegram API Webhook
+- Description: Receives messages, button clicks, and coordinates from users sending orders to the storefront.
+
+[F04] POST /api/telegram/alerts/dispatch
+- Body: { eventType, packagePayload, staffGroupChatId }
+- Role: Internal Automated Alert
+- Description: Posts real-time system events (e.g. order placed) into the warehouse staff's private group chat.
+
+[F05] POST /api/telegram/alerts/customer
+- Body: { telegramUserId, updateNotificationMessage, referenceOrderId }
+- Role: Transactional System service
+- Description: Automatically sends order updates (e.g. 'Your order is Out for Delivery') directly to the customer.
+
+[F06] POST /api/telegram/broadcast
+- Body: { broadcastMessageContent, targetClientProfiles }
+- Role: Admin, Marketing Specialist
+- Description: Sends promotional messages or announcements directly to all registered Telegram subscribers.
+
+[F07] GET /api/telegram/subscribers
+- Query: ?subscriptionState=<string>&limit=50
+- Role: Admin / Support specialist
+- Description: Lists Telegram conversations and associated subscriber profiles in the database.
+
+[F08] GET /api/telegram/subscribers/:subId
+- Params: subId (Path)
+- Role: Tech Operator / Support
+- Description: Loads complete interaction history and chat options for a selected subscriber.
+
+[F09] PUT /api/telegram/subscribers/:subId
+- Body: { operationalStatus: 'active' | 'muted' | 'blocked' }
+- Role: Support Representative (CSR)
+- Description: Manually updates subscription settings or silences chat updates for specific users.
+
+[F10] POST /api/telegram/commands
+- Body: { commandTriggerWord, responderMessageTemplate, variableOutputs }
+- Role: Administrator
+- Description: Creates responsive shortcuts (e.g. /offers) so the bot can automatically answer common queries.
+
+[F11] GET /api/telegram/commands
+- Params: None
+- Role: Public User / Customer
+- Description: Lists all keyboard shortcuts and automated commands supported by the bot.
+
+[F12] DELETE /api/telegram/commands/:cmdName
+- Params: cmdName (Path)
+- Role: Administrator
+- Description: Deletes automated chatbot commands from active responsive indices.
+
+[F13] GET /api/telegram/logs
+- Query: ?filterLevel=error&limit=100
+- Role: DevOps Support / Admin
+- Description: Emits runtime logs tracking Telegram API interactions, rate limits, and network errors.
+
+[F14] POST /api/telegram/test-connection
+- Params: None
+- Role: Administrator / Tech Support
+- Description: Sends a test ping to Telegram's servers to verify connection issues.
+
+[F15] GET /api/telegram/interactions-summary
+- Params: None
+- Role: Store Owner / Analyst
+- Description: Emits usage metrics showing message volumes and interactions to track bot engagement.
+
+
+========================================================================
+MODULE G: BUSINESS ANALYTICS, LOGS & OPERATIONS (20 Endpoints)
+========================================================================
+
+[G01] GET /api/analytics/financials
+- Query: ?scale=daily&startPoint=2026-05-01&endPoint=2026-06-01
+- Role: Store Owner, Admin
+- Description: Fetches revenue, tax fees, and refund totals over a designated period.
+
+[G02] GET /api/analytics/sales-by-category
+- Params: None
+- Role: Business Analyst, Owner
+- Description: Compiles sales statistics to show category performance ratios across the store.
+
+[G03] GET /api/analytics/orders-throughput
+- Query: ?interval=hourly
+- Role: Warehousing, Logistics Manager
+- Description: Calculates the average time required to pick, pack, ship, and deliver packages.
+
+[G04] GET /api/analytics/popular-products
+- Query: ?limit=10
+- Role: Business Analyst, Owner
+- Description: Lists top-selling products by order frequency and units sold to evaluate store demand.
+
+[G05] GET /api/analytics/customer-value
+- Query: ?minimumPurchasesCount=2
+- Role: Marketing Manager, Admin
+- Description: Identifies high-value customers by ordering frequency and total order calculations.
+
+[G06] GET /api/analytics/geographics
+- Params: None
+- Role: Business Analyst, Partner
+- Description: Group order totals by city and postal code to show hot delivery markets.
+
+[G07] GET /api/analytics/funnel
+- Params: None
+- Role: Marketing, Store Analyst
+- Description: Tracks customer conversions from landing page views to cart checkout and payment.
+
+[G08] GET /api/analytics/retention
+- Params: None
+- Role: Store Analyst / Owner
+- Description: Reports monthly user cohorts and recurring purchases to evaluate customer retention.
+
+[G09] GET /api/analytics/cancelled-loss
+- Params: None
+- Role: Business Analyst, Owner
+- Description: Tracks lost revenue from cancelled transactions, returns, and failed checkouts.
+
+[G10] GET /api/analytics/telegram-sales
+- Params: None
+- Role: Marketing Manager, Owner
+- Description: Compares sales generated via Telegram against native client-side web checkout channels.
+
+[G11] GET /api/operations/health
+- Params: None
+- Role: DevOps Support / Tech Admin
+- Description: Performs basic health checks, verifying database connections and cloud-functions ping status.
+
+[G12] GET /api/operations/system-logs
+- Query: ?level=critical&lineCount=50
+- Role: DevOps Administrator
+- Description: Streams backend system events, database timeouts, and exceptions for troubleshooting.
+
+[G13] POST /api/operations/logs/flush
+- Params: None
+- Role: DevOps, Admin
+- Description: Wipes older debug logs from tables to optimize storage capacity on backend servers.
+
+[G14] GET /api/operations/backup-configs
+- Params: None
+- Role: Technical Lead
+- Description: Returns automated database backup schedules, frequencies, and target storage locations.
+
+[G15] POST /api/operations/backup
+- Params: None
+- Role: DevOps Support / Admin
+- Description: Manually triggers an immediate, full snapshot of database indices and configuration variables.
+
+[G16] POST /api/operations/cron-scheduler
+- Body: { schedulTaskIdentifier, cronExpressionString }
+- Role: Technical Lead
+- Description: Customizes triggers for background jobs (e.g. low-stock check, tracking pings).
+
+[G17] GET /api/operations/cron-history
+- Params: None
+- Role: Technical Support / DevOps
+- Description: Lists history matches of scheduled jobs, displaying warning logs and success rates.
+
+[G18] GET /api/operations/db-stats
+- Params: None
+- Role: DevOps Supervisor
+- Description: Reports database size, table rows, and cache ratios to ensure optimal system performance.
+
+[G19] POST /api/operations/cache/invalidate
+- Body: { cacheScopeKey }
+- Role: Technical Administrator
+- Description: Flushes system memory and invalidates active caches to ensure users see updated pricing and data.
+
+[G20] GET /api/operations/environment
+- Params: None
+- Role: System Specialist, Admin
+- Description: Displays non-secure system environments and versions (e.g. Node, current API build tags).
+
+
+========================================================================
+MODULE H: MULTI-VENDOR MARKETPLACE & SUPPLIER MANAGEMENT (10 Endpoints)
+========================================================================
+
+[H01] POST /api/vendors/onboard
+- Body: { businessName, taxId, contactEmail, settlementBankAccount }
+- Role: Active Seller / Merchant applicant
+- Description: Initiates a seller account under the Marketplace division. Triggers regulatory AML checks.
+
+[H02] GET /api/vendors/profile
+- Params: None (Bearer authentication)
+- Role: Authorized Merchant / Vendor
+- Description: Returns the calling seller's ratings, commission tiers, and dynamic storefront statistics.
+
+[H03] PUT /api/vendors/profile
+- Body: { storeLogoUrl, description, returnPolicyText }
+- Role: Authorized Merchant / Vendor
+- Description: Updates the public marketplace profile presentation variables for the merchant.
+
+[H04] GET /api/admin/vendors/review-queue
+- Query: ?status=pending&limit=10
+- Role: Marketplace Administrator
+- Description: Serves a paginated inventory of newly submitted merchant applications pending verification.
+
+[H05] POST /api/admin/vendors/:vendorId/approve
+- Body: { approveStatus: 'approved' | 'rejected', customCommissionPercentage: number }
+- Role: Marketplace Administrator
+- Description: Seals the vendor contract, activating their products in the public search indices.
+
+[H06] GET /api/vendors/payouts
+- Query: ?startDate=<string>&endDate=<string>
+- Role: Authorized Merchant / Vendor
+- Description: Gathers complete ledger history reporting previous financial settlements and pending balances.
+
+[H07] POST /api/vendors/payouts/request
+- Body: { requestAmount: number }
+- Role: Authorized Merchant / Vendor
+- Description: Initiates a deposit request from the vendor's digital wallet directly to their bank.
+
+[H08] POST /api/suppliers/rfq
+- Body: { productId, targetQuantity, targetCostPerUnit, deadlineDate }
+- Role: Admin, Procurement Specialist
+- Description: Publishes a Request For Quote (RFQ) to integrated wholesale supplies manufacturers.
+
+[H09] GET /api/suppliers/bids/:rfqId
+- Params: rfqId (Path)
+- Role: Admin, Purchasing Staff
+- Description: Compiles a side-by-side array of price quotes submitted by vetted supply contractors.
+
+[H10] POST /api/suppliers/purchase-orders
+- Body: { supplierId, items: Array<{ productId, qty, contractPrice }> }
+- Role: Procurement Administrator
+- Description: Submits an official procurement order to restock depletion items in central hubs.
+
+
+========================================================================
+MODULE I: CUSTOMER SUPPORT, LIVE CHAT & TICKETING SYSTEM (10 Endpoints)
+========================================================================
+
+[I01] GET /api/support/tickets
+- Query: ?status=open&priority=high&limit=20
+- Role: Support Specialist (CSR)
+- Description: Loads a live tracking board of client service requests categorized by response deadlines.
+
+[I02] GET /api/support/tickets/my-tickets
+- Query: ?limit=10
+- Role: Client Customer
+- Description: Returns a feed of help desk threads filed by the current logged-in customer.
+
+[I03] POST /api/support/tickets
+- Body: { originOrderId, issueCategory: 'shipping' | 'billing' | 'refund', ticketSubject, messageBody }
+- Role: Active Client Customer
+- Description: Creates a secure database ticket record. Automatically links relevant transaction codes.
+
+[I04] GET /api/support/tickets/:ticketId/messages
+- Params: ticketId (Path)
+- Role: Ticket Owner, Support Staff
+- Description: Fetches chronological dialogue nodes and static attachments within the ticketing workspace.
+
+[I05] POST /api/support/tickets/:ticketId/messages
+- Body: { contentText, optionalAttachmentUrl }
+- Role: Ticket Owner, Support Staff
+- Description: Appends replies to an active conversation feed. Sends browser notifications to the matching party.
+
+[I06] PUT /api/support/tickets/:ticketId/assign
+- Body: { targetSupportStaffUserId }
+- Role: Support Lead / Admin
+- Description: Transfers the ownership coefficient of a ticket payload to specific client representatives.
+
+[I07] PUT /api/support/tickets/:ticketId/status
+- Body: { status: 'open' | 'on_hold' | 'resolved' | 'closed' }
+- Role: Support Staff, Admin
+- Description: Changes ticket status, writes a resolution report, and triggers satisfaction questionnaires.
+
+[I08] POST /api/support/tickets/:ticketId/feedback
+- Body: { ratingScore: 1..5, reviewFeedbackContent }
+- Role: Client Customer
+- Description: Registers public survey metrics regarding the helpfulness and efficiency of the resolver.
+
+[I09] GET /api/support/canned-responses
+- Query: ?category=<string>
+- Role: Support Specialist (CSR)
+- Description: Emits standard keyboard text expansions (templates) allowing agents to reply faster.
+
+[I10] POST /api/support/canned-responses
+- Body: { triggerCode, templateBody, categoryTag }
+- Role: Support Supervisor
+- Description: Saves a new common template shortcut to the customer service department indices.
+
+
+========================================================================
+MODULE J: AI-POWERED CUSTOMER INTELLIGENCE & RECS (10 Endpoints)
+========================================================================
+
+[J01] POST /api/ai/recommendations/personalized
+- Body: { contextLimit: number }
+- Role: Client Customer
+- Description: Uses previous purchase historical products to generate precise, neural-similarity candidate recommendations.
+
+[J02] GET /api/ai/products/semantic-associates/:productId
+- Params: productId (Path)
+- Role: Public
+- Description: Yields substitute or accessory item nodes that are semantically aligned based on feature parameters.
+
+[J03] POST /api/ai/text/analyze-sentiment
+- Body: { reviewText }
+- Role: Automated Service Only
+- Description: Evaluates product reviews or support strings using NLP algorithms to flag high-frustration entries.
+
+[J04] POST /api/ai/orders/predict-delay
+- Body: { orderId }
+- Role: Logistics Specialist, Administrator
+- Description: Computes transport delay probabilities using weather variables, historical shipping logs, and courier indicators.
+
+[J05] POST /api/ai/bot/smart-reply
+- Body: { inboundUtteranceMessage }
+- Role: Chatbot Gateway
+- Description: Generates the most probable automated response template using Gemini NLP semantic mappings.
+
+[J06] GET /api/ai/inventory/forecast-replenishment
+- Query: ?lookaheadDays=30
+- Role: Admin, Warehouse Operations
+- Description: Models product depletion velocities to flag dates when stock-outs are predicted.
+
+[J07] POST /api/ai/search/semantic-search
+- Body: { naturalQueryString }
+- Role: Public
+- Description: Supports searching products via conversational input using text embedding similarities.
+
+[J08] GET /api/ai/customers/segmentation
+- Params: None
+- Role: Marketing Analyst, Administrator
+- Description: Groups client profiles into clusters (e.g. VIPs, price-sensitive, churn-risk) for specialized alerts.
+
+[J09] POST /api/ai/products/auto-descriptions
+- Body: { productId, keyAestheticAttributes: string[] }
+- Role: Catalog Administrator
+- Description: Uses LLMs to write elegant, SEO-optimized product summary descriptions dynamically.
+
+[J10] GET /api/ai/logs/abnormal-activity
+- Params: None
+- Role: Security Lead, Admin
+- Description: Reviews login patterns and transaction peaks to highlight bots, credential stuffing, and fraud rings.
+
+
+========================================================================
+MODULE K: CAMPAIGNS, LOYALTY CLUBS & REWARDS (10 Endpoints)
+========================================================================
+
+[K01] GET /api/loyalty/profile
+- Params: None (Bearer authorization)
+- Role: Client Customer
+- Description: Returns accumulated loyalty ledger points, current rank tier (e.g., Bronze, Gold), and upcoming perks.
+
+[K02] POST /api/loyalty/points/redeem
+- Body: { selectedRewardCatalogItemId }
+- Role: Client Customer
+- Description: Exchanges a specific amount of loyalty points for checkout credit coupons or physical gifts.
+
+[K03] GET /api/loyalty/rewards-catalog
+- Params: None
+- Role: Public
+- Description: Lists rewards, discounts, and custom perks available for purchase with points.
+
+[K04] POST /api/campaigns/newsletter/subscribe
+- Body: { subscriberEmail }
+- Role: Public
+- Description: Enrolls an email into marketing list queues. Triggers initial registration confirmation hooks.
+
+[K05] DELETE /api/campaigns/newsletter/unsubscribe
+- Body: { subscriberEmail, unsubscribeToken }
+- Role: Public
+- Description: Processes unsubscribe requests to comply with CAN-SPAM regulations.
+
+[K06] GET /api/campaigns/live
+- Params: None
+- Role: Public
+- Description: Pulls active promo definitions that can be displayed in banners (e.g., Summer Sale, Holiday Code).
+
+[K07] POST /api/campaigns
+- Body: { campaignName, description, bannerImgUrl, promoCode, startAt, endAt }
+- Role: Marketing Administrator
+- Description: Saves a new marketing promo event database record. Tracks click and purchase histories.
+
+[K08] GET /api/referrals/my-code
+- Params: None
+- Role: Client Customer
+- Description: Resolves or creates a unique client referral link. Tracks signup earnings.
+
+[K09] POST /api/referrals/apply
+- Body: { referralCode }
+- Role: New Customer registration
+- Description: Associates the new user setup with their referrer to credit discount bonuses on checkout.
+
+[K10] GET /api/admin/referrals/ledgers
+- Query: ?limit=50
+- Role: Admin, Accountant
+- Description: Displays payouts owed to customers whose referral links generated successful orders.
+
+
+========================================================================
+MODULE L: WAREHOUSE SLOTTING & BIN LOGISTICS ENGINE (10 Endpoints)
+========================================================================
+
+[L01] GET /api/logistics/warehouse/zones
+- Params: None
+- Role: Logistics Manager, Admin
+- Description: Maps physical layout sectors (e.g., Cold Storage, Aisle B, Bulky Slot 1) across storage hubs.
+
+[L02] POST /api/logistics/warehouse/zones
+- Body: { warehouseLabel, zoneLabel, temperatureFactor, shelfCount }
+- Role: Warehouse Administrator
+- Description: Provisions new shelf allocations into the centralized sorting system.
+
+[L03] GET /api/logistics/warehouse/bins/:binId
+- Params: binId (Path)
+- Role: Warehouse Staff
+- Description: Inspects a precise storage box/bin to list the specific SKUs and stock quantities located there.
+
+[L04] POST /api/logistics/warehouse/bins/assign
+- Body: { binId, productId, quantityAssigned }
+- Role: Warehouse Operator
+- Description: Registers an inventory movement, mapping unique items to exact bin, shelf, and aisle indexes.
+
+[L05] GET /api/logistics/warehouse/low-stock-bypath
+- Params: None
+- Role: Picking Specialist
+- Description: Returns replenishment targets sorted by the shortest walking path through the warehouse.
+
+[L06] POST /api/logistics/picking-waves/generate
+- Body: { batchSizeLimit: number }
+- Role: Warehouse Lead
+- Description: Groups pending shipping orders into optimal pick lists based on inventory bin proximities.
+
+[L07] GET /api/logistics/picking-waves/:waveId
+- Params: waveId (Path)
+- Role: Picking Specialist
+- Description: Lists sequence maps of locations to visit to fulfill the assigned batch of packages.
+
+[L08] POST /api/logistics/picking-waves/:waveId/complete
+- Body: { pickerNotes }
+- Role: Picking Specialist
+- Description: Confirms items have been retrieved from storage and transferred to pack stations.
+
+[L09] POST /api/logistics/warehouse/inventory-audit
+- Body: { requestedBinIds: string[] }
+- Role: Audit Supervisor
+- Description: Generates check sheets for staff to count items manually and verify data accuracy.
+
+[L10] POST /api/logistics/warehouse/adjust-bin
+- Body: { binId, productId, updatedCount, justificationReason }
+- Role: Warehouse Supervisor
+- Description: Adjusts bin inventory data following manual audits. Logs reasons for future oversight.

@@ -1,0 +1,287 @@
+OrderManager - Additional Next-Gen API Requirements Document (50 Endpoints)
+========================================================================
+
+This file details supplementary, high-performance API endpoints that can be integrated 
+into the OrderManager system to expand its architecture into Multi-Vendor operations, 
+AI-driven intelligence, Customer Support ticketing, Loyalty clubs, and Warehouse slotting.
+
+All payloads remain standard JSON schemas:
+{
+  "success": true | false,
+  "data": <Payload>,
+  "message": "<Status context>"
+}
+
+========================================================================
+MODULE H: MULTI-VENDOR MARKETPLACE & SUPPLIER MANAGEMENT (10 Endpoints)
+========================================================================
+
+[H01] POST /api/vendors/onboard
+- Body: { businessName, taxId, contactEmail, settlementBankAccount }
+- Role: Active Seller / Merchant applicant
+- Description: Initiates a seller account under the Marketplace division. Triggers regulatory AML checks.
+
+[H02] GET /api/vendors/profile
+- Params: None (Bearer authentication)
+- Role: Authorized Merchant / Vendor
+- Description: Returns the calling seller's ratings, commission tiers, and dynamic storefront statistics.
+
+[H03] PUT /api/vendors/profile
+- Body: { storeLogoUrl, description, returnPolicyText }
+- Role: Authorized Merchant / Vendor
+- Description: Updates the public marketplace profile presentation variables for the merchant.
+
+[H04] GET /api/admin/vendors/review-queue
+- Query: ?status=pending&limit=10
+- Role: Marketplace Administrator
+- Description: Serves a paginated inventory of newly submitted merchant applications pending verification.
+
+[H05] POST /api/admin/vendors/:vendorId/approve
+- Body: { approveStatus: 'approved' | 'rejected', customCommissionPercentage: number }
+- Role: Marketplace Administrator
+- Description: Seals the vendor contract, activating their products in the public search indices.
+
+[H06] GET /api/vendors/payouts
+- Query: ?startDate=<string>&endDate=<string>
+- Role: Authorized Merchant / Vendor
+- Description: Gathers complete ledger history reporting previous financial settlements and pending balances.
+
+[H07] POST /api/vendors/payouts/request
+- Body: { requestAmount: number }
+- Role: Authorized Merchant / Vendor
+- Description: Initiates a deposit request from the vendor's digital wallet directly to their bank.
+
+[H08] POST /api/suppliers/rfq
+- Body: { productId, targetQuantity, targetCostPerUnit, deadlineDate }
+- Role: Admin, Procurement Specialist
+- Description: Publishes a Request For Quote (RFQ) to integrated wholesale supplies manufacturers.
+
+[H09] GET /api/suppliers/bids/:rfqId
+- Params: rfqId (Path)
+- Role: Admin, Purchasing Staff
+- Description: Compiles a side-by-side array of price quotes submitted by vetted supply contractors.
+
+[H10] POST /api/suppliers/purchase-orders
+- Body: { supplierId, items: Array<{ productId, qty, contractPrice }> }
+- Role: Procurement Administrator
+- Description: Submits an official procurement order to restock depletion items in central hubs.
+
+
+========================================================================
+MODULE I: CUSTOMER SUPPORT, LIVE CHAT & TICKETING SYSTEM (10 Endpoints)
+========================================================================
+
+[I01] GET /api/support/tickets
+- Query: ?status=open&priority=high&limit=20
+- Role: Support Specialist (CSR)
+- Description: Loads a live tracking board of client service requests categorized by response deadlines.
+
+[I02] GET /api/support/tickets/my-tickets
+- Query: ?limit=10
+- Role: Client Customer
+- Description: Returns a feed of help desk threads filed by the current logged-in customer.
+
+[I03] POST /api/support/tickets
+- Body: { originOrderId, issueCategory: 'shipping' | 'billing' | 'refund', ticketSubject, messageBody }
+- Role: Active Client Customer
+- Description: Creates a secure database ticket record. Automatically links relevant transaction codes.
+
+[I04] GET /api/support/tickets/:ticketId/messages
+- Params: ticketId (Path)
+- Role: Ticket Owner, Support Staff
+- Description: Fetches chronological dialogue nodes and static attachments within the ticketing workspace.
+
+[I05] POST /api/support/tickets/:ticketId/messages
+- Body: { contentText, optionalAttachmentUrl }
+- Role: Ticket Owner, Support Staff
+- Description: Appends replies to an active conversation feed. Sends browser notifications to the matching party.
+
+[I06] PUT /api/support/tickets/:ticketId/assign
+- Body: { targetSupportStaffUserId }
+- Role: Support Lead / Admin
+- Description: Transfers the ownership coefficient of a ticket payload to specific client representatives.
+
+[I07] PUT /api/support/tickets/:ticketId/status
+- Body: { status: 'open' | 'on_hold' | 'resolved' | 'closed' }
+- Role: Support Staff, Admin
+- Description: Changes ticket status, writes a resolution report, and triggers satisfaction questionnaires.
+
+[I08] POST /api/support/tickets/:ticketId/feedback
+- Body: { ratingScore: 1..5, reviewFeedbackContent }
+- Role: Client Customer
+- Description: Registers public survey metrics regarding the helpfulness and efficiency of the resolver.
+
+[I09] GET /api/support/canned-responses
+- Query: ?category=<string>
+- Role: Support Specialist (CSR)
+- Description: Emits standard keyboard text expansions (templates) allowing agents to reply faster.
+
+[I10] POST /api/support/canned-responses
+- Body: { triggerCode, templateBody, categoryTag }
+- Role: Support Supervisor
+- Description: Saves a new common template shortcut to the customer service department indices.
+
+
+========================================================================
+MODULE J: AI-POWERED CUSTOMER INTELLIGENCE & RECS (10 Endpoints)
+========================================================================
+
+[J01] POST /api/ai/recommendations/personalized
+- Body: { contextLimit: number }
+- Role: Client Customer
+- Description: Uses previous purchase historical products to generate precise, neural-similarity candidate recommendations.
+
+[J02] GET /api/ai/products/semantic-associates/:productId
+- Params: productId (Path)
+- Role: Public
+- Description: Yields substitute or accessory item nodes that are semantically aligned based on feature parameters.
+
+[J03] POST /api/ai/text/analyze-sentiment
+- Body: { reviewText }
+- Role: Automated Service Only
+- Description: Evaluates product reviews or support strings using NLP algorithms to flag high-frustration entries.
+
+[J04] POST /api/ai/orders/predict-delay
+- Body: { orderId }
+- Role: Logistics Specialist, Administrator
+- Description: Computes transport delay probabilities using weather variables, historical shipping logs, and courier indicators.
+
+[J05] POST /api/ai/bot/smart-reply
+- Body: { inboundUtteranceMessage }
+- Role: Chatbot Gateway
+- Description: Generates the most probable automated response template using Gemini NLP semantic mappings.
+
+[J06] GET /api/ai/inventory/forecast-replenishment
+- Query: ?lookaheadDays=30
+- Role: Admin, Warehouse Operations
+- Description: Models product depletion velocities to flag dates when stock-outs are predicted.
+
+[J07] POST /api/ai/search/semantic-search
+- Body: { naturalQueryString }
+- Role: Public
+- Description: Supports searching products via conversational input using text embedding similarities.
+
+[J08] GET /api/ai/customers/segmentation
+- Params: None
+- Role: Marketing Analyst, Administrator
+- Description: Groups client profiles into clusters (e.g. VIPs, price-sensitive, churn-risk) for specialized alerts.
+
+[J09] POST /api/ai/products/auto-descriptions
+- Body: { productId, keyAestheticAttributes: string[] }
+- Role: Catalog Administrator
+- Description: Uses LLMs to write elegant, SEO-optimized product summary descriptions dynamically.
+
+[J10] GET /api/ai/logs/abnormal-activity
+- Params: None
+- Role: Security Lead, Admin
+- Description: Reviews login patterns and transaction peaks to highlight bots, credential stuffing, and fraud rings.
+
+
+========================================================================
+MODULE K: CAMPAIGNS, LOYALTY CLUBS & REWARDS (10 Endpoints)
+========================================================================
+
+[K01] GET /api/loyalty/profile
+- Params: None (Bearer authorization)
+- Role: Client Customer
+- Description: Returns accumulated loyalty ledger points, current rank tier (e.g., Bronze, Gold), and upcoming perks.
+
+[K02] POST /api/loyalty/points/redeem
+- Body: { selectedRewardCatalogItemId }
+- Role: Client Customer
+- Description: Exchanges a specific amount of loyalty points for checkout credit coupons or physical gifts.
+
+[K03] GET /api/loyalty/rewards-catalog
+- Params: None
+- Role: Public
+- Description: Lists rewards, discounts, and custom perks available for purchase with points.
+
+[K04] POST /api/campaigns/newsletter/subscribe
+- Body: { subscriberEmail }
+- Role: Public
+- Description: Enrolls an email into marketing list queues. Triggers initial registration confirmation hooks.
+
+[K05] DELETE /api/campaigns/newsletter/unsubscribe
+- Body: { subscriberEmail, unsubscribeToken }
+- Role: Public
+- Description: Processes unsubscribe requests to comply with CAN-SPAM regulations.
+
+[K06] GET /api/campaigns/live
+- Params: None
+- Role: Public
+- Description: Pulls active promo definitions that can be displayed in banners (e.g., Summer Sale, Holiday Code).
+
+[K07] POST /api/campaigns
+- Body: { campaignName, description, bannerImgUrl, promoCode, startAt, endAt }
+- Role: Marketing Administrator
+- Description: Saves a new marketing promo event database record. Tracks click and purchase histories.
+
+[K08] GET /api/referrals/my-code
+- Params: None
+- Role: Client Customer
+- Description: Resolves or creates a unique client referral link. Tracks signup earnings.
+
+[K09] POST /api/referrals/apply
+- Body: { referralCode }
+- Role: New Customer registration
+- Description: Associates the new user setup with their referrer to credit discount bonuses on checkout.
+
+[K10] GET /api/admin/referrals/ledgers
+- Query: ?limit=50
+- Role: Admin, Accountant
+- Description: Displays payouts owed to customers whose referral links generated successful orders.
+
+
+========================================================================
+MODULE L: WAREHOUSE SLOTTING & BIN LOGISTICS ENGINE (10 Endpoints)
+========================================================================
+
+[L01] GET /api/logistics/warehouse/zones
+- Params: None
+- Role: Logistics Manager, Admin
+- Description: Maps physical layout sectors (e.g., Cold Storage, Aisle B, Bulky Slot 1) across storage hubs.
+
+[L02] POST /api/logistics/warehouse/zones
+- Body: { warehouseLabel, zoneLabel, temperatureFactor, shelfCount }
+- Role: Warehouse Administrator
+- Description: Provisions new shelf allocations into the centralized sorting system.
+
+[L03] GET /api/logistics/warehouse/bins/:binId
+- Params: binId (Path)
+- Role: Warehouse Staff
+- Description: Inspects a precise storage box/bin to list the specific SKUs and stock quantities located there.
+
+[L04] POST /api/logistics/warehouse/bins/assign
+- Body: { binId, productId, quantityAssigned }
+- Role: Warehouse Operator
+- Description: Registers an inventory movement, mapping unique items to exact bin, shelf, and aisle indexes.
+
+[L05] GET /api/logistics/warehouse/low-stock-bypath
+- Params: None
+- Role: Picking Specialist
+- Description: Returns replenishment targets sorted by the shortest walking path through the warehouse.
+
+[L06] POST /api/logistics/picking-waves/generate
+- Body: { batchSizeLimit: number }
+- Role: Warehouse Lead
+- Description: Groups pending shipping orders into optimal pick lists based on inventory bin proximities.
+
+[L07] GET /api/logistics/picking-waves/:waveId
+- Params: waveId (Path)
+- Role: Picking Specialist
+- Description: Lists sequence maps of locations to visit to fulfill the assigned batch of packages.
+
+[L08] POST /api/logistics/picking-waves/:waveId/complete
+- Body: { pickerNotes }
+- Role: Picking Specialist
+- Description: Confirms items have been retrieved from storage and transferred to pack stations.
+
+[L09] POST /api/logistics/warehouse/inventory-audit
+- Body: { requestedBinIds: string[] }
+- Role: Audit Supervisor
+- Description: Generates check sheets for staff to count items manually and verify data accuracy.
+
+[L10] POST /api/logistics/warehouse/adjust-bin
+- Body: { binId, productId, updatedCount, justificationReason }
+- Role: Warehouse Supervisor
+- Description: Adjusts bin inventory data following manual audits. Logs reasons for future oversight.
